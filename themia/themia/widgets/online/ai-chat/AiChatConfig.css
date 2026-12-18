@@ -1,0 +1,7 @@
+.ai-chat-config .ai-chat-config__prompt {
+  height: auto;
+  min-height: 96px;
+  padding: 8px 10px;
+  line-height: 1.45;
+  resize: vertical;
+}
