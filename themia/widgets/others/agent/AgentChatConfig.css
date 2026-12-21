@@ -1,0 +1,66 @@
+.agent-config-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card-hover);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.agent-config-note strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.agent-config-path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 55%;
+}
+
+.agent-config-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.agent-config-input::placeholder {
+  color: var(--subtle-foreground);
+}
+
+.agent-config-model {
+  max-width: 55%;
+  width: 200px;
+}
+
+.agent-config-browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.agent-config-browse:hover {
+  color: var(--foreground);
+}
