@@ -48,6 +48,11 @@ export default function Reader(props: ReaderProps) {
   const [revision, setRevision] = createSignal(0);
   let generation = 0;
   let rootEl: HTMLDivElement | undefined;
+  let bodyEl: HTMLDivElement | undefined;
+  /** Last-clicked reader wins the arrow keys. DOM focus is not usable here: the
+   *  widget window is created with WS_EX_NOACTIVATE, so it never becomes the
+   *  active window and `document.activeElement` stays on <body>. */
+  let keyboardActive = false;
 
   const fontSize = () => Math.min(40, Math.max(10, props.fontSize ?? 14));
   const path = () => (props.path ?? '').trim();
@@ -181,6 +186,34 @@ export default function Reader(props: ReaderProps) {
     });
   });
 
+  onMount(() => {
+    // Arrow-key paging. Registered on the document because the widget itself can
+    // never hold focus; the last pointerdown decides which reader owns the keys.
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      keyboardActive = !!rootEl && target instanceof Node && rootEl.contains(target);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!keyboardActive) return;
+      const direction = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (direction === 0) return;
+      const body = bodyEl;
+      if (!body) return;
+      e.preventDefault();
+      // Just under a full viewport per press, so the last line of the previous
+      // page stays visible as an anchor instead of being scrolled past.
+      body.scrollBy({ top: direction * Math.max(40, body.clientHeight * 0.9), behavior: 'smooth' });
+    };
+    // Capture phase: a widget that stops pointerdown propagation must not be
+    // able to leave this reader believing it is still the active one.
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    });
+  });
+
   return (
     <div class="reader-widget" ref={(el) => { rootEl = el; }}>
       <WidgetHeader
@@ -196,7 +229,7 @@ export default function Reader(props: ReaderProps) {
           ><RotateCw size={13} strokeWidth={1.5} /></button>
         }
       />
-      <div class="widget-body reader-body">
+      <div class="widget-body reader-body" ref={(el) => { bodyEl = el; }}>
         <Show when={state().kind === 'empty'}>
           <div class="reader-empty">
             <BookOpen size={22} strokeWidth={1.2} />
