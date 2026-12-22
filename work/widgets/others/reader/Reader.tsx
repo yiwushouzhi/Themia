@@ -2,12 +2,12 @@ import { createSignal, createEffect, createMemo, onMount, onCleanup, Show } from
 import { BookOpen, RotateCw } from 'lucide-solid';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { readTextFile, stat } from '@tauri-apps/plugin-fs';
+import { stat } from '@tauri-apps/plugin-fs';
 import WidgetHeader from '../../../src/components/WidgetHeader.tsx';
 import type { HeaderMode } from '../../../src/widgets/registry.tsx';
 import { useLayout } from '../../../src/viewContext.tsx';
 import { t } from '../../../src/i18n.ts';
-import { fileName, isImageFile, formatSize } from './readerFile.ts';
+import { fileName, isImageFile, formatSize, decodeText } from './readerFile.ts';
 import './Reader.css';
 
 /** Text larger than this is refused instead of being pulled into the renderer:
@@ -15,6 +15,13 @@ import './Reader.css';
 const TEXT_MAX_BYTES = 2 * 1024 * 1024;
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 8;
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
 
 export interface ReaderProps {
   path?: string;
@@ -94,9 +101,14 @@ export default function Reader(props: ReaderProps) {
         setState({ kind: 'error', message: t('reader.tooLarge', { size: formatSize(size) }) });
         return;
       }
-      const content = await readTextFile(target);
+      // Raw bytes, not `readTextFile`: that decodes as UTF-8 unconditionally, so
+      // a GBK/ANSI file came out as mojibake. Here the command is only a byte
+      // pipe and the encoding is decided by decodeText.
+      const dataUrl = await invoke<string>('read_image_base64', { path: target });
       if (token !== generation) return;
-      setState({ kind: 'text', text: content });
+      const comma = dataUrl.indexOf(',');
+      const bytes = base64ToBytes(comma === -1 ? dataUrl : dataUrl.slice(comma + 1));
+      setState({ kind: 'text', text: decodeText(bytes) });
     } catch (e) {
       if (token !== generation) return;
       setState({ kind: 'error', message: String(e) });
