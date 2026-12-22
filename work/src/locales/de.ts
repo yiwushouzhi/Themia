@@ -1299,6 +1299,8 @@ export const de: Messages = {
     clearFile: 'Entfernen',
     filterText: 'Text',
     filterImage: 'Bilder',
+    pageUp: 'Vorherige Seite',
+    pageDown: 'Nächste Seite',
   },
 
   notes: {

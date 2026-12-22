@@ -1300,6 +1300,8 @@ export const es: Messages = {
     clearFile: 'Quitar',
     filterText: 'Texto',
     filterImage: 'Imágenes',
+    pageUp: 'Página anterior',
+    pageDown: 'Página siguiente',
   },
 
   notes: {

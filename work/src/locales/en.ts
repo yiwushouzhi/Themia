@@ -1047,6 +1047,8 @@ export const en = {
     clearFile: 'Clear',
     filterText: 'Text',
     filterImage: 'Images',
+    pageUp: 'Previous page',
+    pageDown: 'Next page',
   },
   notes: {
     fontSizeLabel: 'Font size',

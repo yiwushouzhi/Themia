@@ -1,5 +1,5 @@
 import { createSignal, createEffect, createMemo, onMount, onCleanup, Show } from 'solid-js';
-import { BookOpen, RotateCw } from 'lucide-solid';
+import { BookOpen, ChevronDown, ChevronUp, RotateCw } from 'lucide-solid';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { stat } from '@tauri-apps/plugin-fs';
@@ -44,6 +44,8 @@ export default function Reader(props: ReaderProps) {
   const layoutStore = useLayout();
   const [state, setState] = createSignal<ReaderState>({ kind: 'empty' });
   const [zoom, setZoom] = createSignal(1);
+  // Whether there is anything above/below, so the pager can hide at the edges.
+  const [canPage, setCanPage] = createSignal({ up: false, down: false });
   // Bumped by the reload button: the effect below re-runs for the SAME path.
   const [revision, setRevision] = createSignal(0);
   let generation = 0;
@@ -139,6 +141,28 @@ export default function Reader(props: ReaderProps) {
     setZoom(1);
   }
 
+  /** Re-measures the pager state. Cheap enough to call on every scroll frame. */
+  function refreshPager(): void {
+    const body = bodyEl;
+    if (!body) {
+      setCanPage({ up: false, down: false });
+      return;
+    }
+    const max = body.scrollHeight - body.clientHeight;
+    setCanPage({ up: body.scrollTop > 1, down: body.scrollTop < max - 1 });
+  }
+
+  /** One "page" is just under a full viewport, so the last visible line stays as
+   *  an anchor instead of being scrolled past. */
+  function page(direction: -1 | 1): void {
+    const body = bodyEl;
+    if (!body) return;
+    body.scrollBy({
+      top: direction * Math.max(40, body.clientHeight * 0.9),
+      behavior: 'smooth',
+    });
+  }
+
   onMount(() => {
     // Registered natively rather than through JSX: a delegated wheel listener
     // is passive in Chromium, so `preventDefault` would be ignored and
@@ -187,8 +211,10 @@ export default function Reader(props: ReaderProps) {
   });
 
   onMount(() => {
-    // Arrow-key paging. Registered on the document because the widget itself can
-    // never hold focus; the last pointerdown decides which reader owns the keys.
+    // Arrow-key paging. Registered on the document because a WS_EX_NOACTIVATE
+    // widget window cannot hold keyboard focus; the last pointerdown decides
+    // which reader owns the keys. (Only reachable where JS keydown is delivered
+    // at all, e.g. the pop-out window — see the pager buttons for the reason.)
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target;
       keyboardActive = !!rootEl && target instanceof Node && rootEl.contains(target);
@@ -197,21 +223,34 @@ export default function Reader(props: ReaderProps) {
       if (!keyboardActive) return;
       const direction = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
       if (direction === 0) return;
-      const body = bodyEl;
-      if (!body) return;
+      if (!bodyEl) return;
       e.preventDefault();
-      // Just under a full viewport per press, so the last line of the previous
-      // page stays visible as an anchor instead of being scrolled past.
-      body.scrollBy({ top: direction * Math.max(40, body.clientHeight * 0.9), behavior: 'smooth' });
+      page(direction);
     };
     // Capture phase: a widget that stops pointerdown propagation must not be
     // able to leave this reader believing it is still the active one.
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown);
+
+    const body = bodyEl;
+    body?.addEventListener('scroll', refreshPager, { passive: true });
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => refreshPager()) : null;
+    if (body) observer?.observe(body);
+    refreshPager();
+
     onCleanup(() => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown);
+      body?.removeEventListener('scroll', refreshPager);
+      observer?.disconnect();
     });
+  });
+
+  // Content changed (file loaded, font size, zoom), so the page bounds moved.
+  createEffect(() => {
+    state();
+    zoom();
+    requestAnimationFrame(refreshPager);
   });
 
   return (
@@ -273,6 +312,26 @@ export default function Reader(props: ReaderProps) {
           </Show>
         </Show>
       </div>
+      <Show when={canPage().up || canPage().down}>
+        <div class="reader-pager">
+          <button
+            class="reader-pager__btn"
+            type="button"
+            title={t('reader.pageUp')}
+            aria-label={t('reader.pageUp')}
+            disabled={!canPage().up}
+            onClick={() => page(-1)}
+          ><ChevronUp size={14} strokeWidth={1.5} /></button>
+          <button
+            class="reader-pager__btn"
+            type="button"
+            title={t('reader.pageDown')}
+            aria-label={t('reader.pageDown')}
+            disabled={!canPage().down}
+            onClick={() => page(1)}
+          ><ChevronDown size={14} strokeWidth={1.5} /></button>
+        </div>
+      </Show>
     </div>
   );
 }

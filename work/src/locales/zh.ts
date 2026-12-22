@@ -1047,6 +1047,8 @@ export const zh: Messages = {
     clearFile: '清除',
     filterText: '文本',
     filterImage: '图片',
+    pageUp: '上一页',
+    pageDown: '下一页',
   },
   notes: {
     fontSizeLabel: '字号',

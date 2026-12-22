@@ -8,6 +8,53 @@
   background: transparent;
   border-radius: var(--radius, 8px);
   overflow: hidden;
+  /* Anchor for the hover pager. */
+  position: relative;
+}
+
+/* Pager: the keyboard route is unavailable on the desktop layer (the widget
+   window is WS_EX_NOACTIVATE and never receives JS keydown), so paging has to be
+   clickable. Hidden until hover so a static document shows no chrome. */
+.reader-pager {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+
+.reader-widget:hover .reader-pager {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.reader-pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background 0.12s, opacity 0.12s;
+}
+
+.reader-pager__btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.reader-pager__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 .reader-action {

@@ -1300,6 +1300,8 @@ export const ja: Messages = {
     clearFile: '解除',
     filterText: 'テキスト',
     filterImage: '画像',
+    pageUp: '前のページ',
+    pageDown: '次のページ',
   },
 
   notes: {
