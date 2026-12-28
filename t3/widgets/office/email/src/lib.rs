@@ -6205,6 +6205,60 @@ fn digest_authorization(
     )
 }
 
+/// Sends one DAV request (PROPFIND/REPORT), answering a Digest challenge when the
+/// server offers only that — a basic-auth-only client loops on 401 there.
+/// Basic auth goes first so servers accepting both are unaffected. `label` only
+/// shapes the failure message ("CalDAV"/"CardDAV"/"DAV").
+async fn dav_send_with_auth(
+    client: &reqwest::Client,
+    method: &reqwest::Method,
+    url: &str,
+    username: &str,
+    password: &str,
+    body: &str,
+    depth: &str,
+    label: &str,
+) -> Result<reqwest::Response, String> {
+    let mut digest: Option<DigestChallenge> = None;
+    for _attempt in 0..2 {
+        let mut request = client
+            .request(method.clone(), url)
+            .header("Depth", depth)
+            .header("Content-Type", "application/xml; charset=utf-8");
+        request = match digest.as_ref() {
+            Some(challenge) => request.header(
+                reqwest::header::AUTHORIZATION,
+                digest_authorization(
+                    challenge,
+                    username,
+                    password,
+                    method.as_str(),
+                    &dav_request_uri(url),
+                ),
+            ),
+            None => request.basic_auth(username, Some(password)),
+        };
+        let resp = request
+            .body(body.to_string())
+            .send()
+            .await
+            .map_err(|e| format!("{label} request failed: {e}"))?;
+        if resp.status().as_u16() == 401 && digest.is_none() {
+            if let Some(challenge) = resp
+                .headers()
+                .get(reqwest::header::WWW_AUTHENTICATE)
+                .and_then(|value| value.to_str().ok())
+                .and_then(parse_digest_challenge)
+            {
+                digest = Some(challenge);
+                continue;
+            }
+        }
+        return Ok(resp);
+    }
+    Err(format!("{label} server rejected the credentials (HTTP 401)"))
+}
+
 /// A PROPFIND that follows redirects *manually* so the method and body survive.
 /// reqwest's automatic redirect would downgrade a `.well-known` 301 to GET (and
 /// drop the body), breaking bootstrapping — so discovery uses a non-redirecting
@@ -6227,44 +6281,12 @@ async fn dav_propfind(
     }
     let method = reqwest::Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
     let mut current = url.to_string();
-    // Servers that ship only a Digest challenge reject basic auth forever (WPS's
-    // CalDAV gateway does), so the challenge is answered once per hop.
-    let mut digest: Option<DigestChallenge> = None;
     for _hop in 0..5 {
-        let mut request = client
-            .request(method.clone(), &current)
-            .header("Depth", depth)
-            .header("Content-Type", "application/xml; charset=utf-8");
-        request = match digest.as_ref() {
-            Some(challenge) => request.header(
-                reqwest::header::AUTHORIZATION,
-                digest_authorization(
-                    challenge,
-                    username,
-                    password,
-                    method.as_str(),
-                    &dav_request_uri(&current),
-                ),
-            ),
-            None => request.basic_auth(username, Some(password)),
-        };
-        let resp = request
-            .body(body.clone())
-            .send()
-            .await
-            .map_err(|e| format!("Connection failed: {}", e))?;
+        let resp = dav_send_with_auth(
+            client, &method, &current, username, password, &body, depth, "DAV",
+        )
+        .await?;
         let status = resp.status().as_u16();
-        if status == 401 && digest.is_none() {
-            if let Some(challenge) = resp
-                .headers()
-                .get(reqwest::header::WWW_AUTHENTICATE)
-                .and_then(|value| value.to_str().ok())
-                .and_then(parse_digest_challenge)
-            {
-                digest = Some(challenge);
-                continue;
-            }
-        }
         if matches!(status, 301 | 302 | 307 | 308) {
             if let Some(loc) = resp
                 .headers()
@@ -6273,8 +6295,8 @@ async fn dav_propfind(
             {
                 let next = dav_resolve(&current, loc);
                 if next != current {
-                    // A different hop may challenge differently (or not at all).
-                    digest = None;
+                    // Each hop re-negotiates auth on its own: the challenge (if
+                    // any) is answered inside dav_send_with_auth per call.
                     current = next;
                     continue;
                 }
@@ -6621,15 +6643,19 @@ async fn fetch_caldav_events(
 
     let client = http_client();
 
-    let resp = client
-        .request(reqwest::Method::from_bytes(b"REPORT").unwrap(), url)
-        .basic_auth(username, Some(password))
-        .header("Depth", "1")
-        .header("Content-Type", "application/xml; charset=utf-8")
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("CalDAV request failed: {}", e))?;
+    // REPORT with the same Digest-aware path as discovery: a server that ships
+    // only a Digest challenge would otherwise answer 401 here forever.
+    let resp = dav_send_with_auth(
+        &client,
+        &reqwest::Method::from_bytes(b"REPORT").unwrap(),
+        url,
+        username,
+        password,
+        &body,
+        "1",
+        "CalDAV",
+    )
+    .await?;
 
     let status = resp.status().as_u16();
     if status != 207 && !resp.status().is_success() {
@@ -6668,15 +6694,17 @@ async fn fetch_carddav_contacts(
 
     let client = http_client();
 
-    let resp = client
-        .request(reqwest::Method::from_bytes(b"REPORT").unwrap(), url)
-        .basic_auth(username, Some(password))
-        .header("Depth", "1")
-        .header("Content-Type", "application/xml; charset=utf-8")
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("CardDAV request failed: {}", e))?;
+    let resp = dav_send_with_auth(
+        &client,
+        &reqwest::Method::from_bytes(b"REPORT").unwrap(),
+        url,
+        username,
+        password,
+        body,
+        "1",
+        "CardDAV",
+    )
+    .await?;
 
     let status = resp.status().as_u16();
     if status != 207 && !resp.status().is_success() {
