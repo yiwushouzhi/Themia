@@ -1,0 +1,322 @@
+.dsh-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--foreground);
+}
+
+.dsh-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  box-sizing: border-box;
+}
+
+.dsh-icon,
+.dsh-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.dsh-icon:hover,
+.dsh-copy:hover {
+  color: var(--foreground);
+  background: var(--card-hover);
+}
+
+.dsh-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: none;
+}
+
+.dsh-messages::-webkit-scrollbar {
+  display: none;
+}
+
+.dsh-message {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 94%;
+  align-self: flex-start;
+}
+
+.dsh-message--user {
+  align-self: flex-end;
+}
+
+.dsh-bubble {
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px 10px 10px 3px;
+  background: var(--card);
+}
+
+.dsh-message--user .dsh-bubble {
+  border-radius: 10px 10px 3px 10px;
+  background: var(--card-hover);
+}
+
+.dsh-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.55;
+}
+
+.dsh-copy {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.dsh-message:hover .dsh-copy,
+.dsh-copy:focus-visible {
+  opacity: 1;
+}
+
+.dsh-reasoning {
+  margin-bottom: 5px;
+  color: var(--muted-foreground);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
+.dsh-reasoning summary,
+.dsh-tools summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.dsh-reasoning > div {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+.dsh-tools {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
+.dsh-tool {
+  display: grid;
+  grid-template-columns: 7px minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+.dsh-tool strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.dsh-tool > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-tool-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.dsh-tool--running .dsh-tool-dot {
+  background: var(--primary);
+}
+
+.dsh-tool--error .dsh-tool-dot {
+  background: var(--destructive);
+}
+
+.dsh-running {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+  color: var(--muted-foreground);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
+.dsh-spinner {
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: dsh-spin 0.8s linear infinite;
+}
+
+@keyframes dsh-spin {
+  to { transform: rotate(360deg); }
+}
+
+.dsh-form {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 36px;
+  max-height: 96px;
+  padding: 4px 5px 4px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.dsh-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  max-height: 78px;
+  padding: 5px 0 3px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.4;
+  user-select: text;
+  scrollbar-width: none;
+}
+
+.dsh-input::-webkit-scrollbar {
+  display: none;
+}
+
+.dsh-input::placeholder {
+  color: var(--subtle-foreground);
+}
+
+.dsh-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.dsh-send:hover:not(:disabled) {
+  color: var(--primary);
+  background: var(--card-hover);
+}
+
+.dsh-stop:hover:not(:disabled) {
+  color: var(--destructive);
+}
+
+.dsh-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dsh-empty,
+.dsh-setup {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+
+.dsh-empty strong,
+.dsh-setup strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.dsh-empty > span {
+  max-width: 250px;
+  line-height: 1.5;
+}
+
+.dsh-empty > button {
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: calc(11px * var(--font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.dsh-empty > button:hover {
+  color: var(--foreground);
+  background: var(--card-hover);
+}
+
+.dsh-setup p {
+  max-width: 270px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.dsh-setup > button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card-hover);
+  color: var(--foreground);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale, 1));
+  cursor: pointer;
+}
